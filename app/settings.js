@@ -23,10 +23,25 @@ function strip(settings) {
 
 function write(file, settings) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.claude-pet-backup-${Date.now()}`);
-  const tmp = `${file}.claude-pet-tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(settings, null, 2) + '\n');
-  fs.renameSync(tmp, file);
+  const text = JSON.stringify(settings, null, 2) + '\n', tmp = `${file}.claude-pet-tmp`;
+  const old = fs.existsSync(file) ? fs.readFileSync(file) : null;
+  if (old) fs.writeFileSync(`${file}.claude-pet-backup-${Date.now()}`, old);
+  fs.writeFileSync(tmp, text);
+  try {
+    // On Windows a rename fails while another program has the file open, so try again for a moment.
+    for (let i = 0; ; i++) {
+      try { return fs.renameSync(tmp, file); } catch (err) {
+        if (!['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+        if (i === 5) break;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      }
+    }
+    // Still open elsewhere: write into the existing file, and put the old text back if that fails.
+    try { fs.writeFileSync(file, text); } catch (err) {
+      try { if (old) fs.writeFileSync(file, old); } catch {}
+      throw err;
+    }
+  } finally { fs.rmSync(tmp, { force: true }); }
 }
 
 const connected = file => {

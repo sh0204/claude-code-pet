@@ -82,6 +82,10 @@ async function main() {
   }
   settings.disconnect(file); assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), before); ok('connect and disconnect keep other settings');
 
+  const fd = fs.openSync(file, 'r');
+  try { settings.connect(file, script); assert(settings.connected(file)); settings.disconnect(file); } finally { fs.closeSync(fd); }
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), before); assert(!fs.existsSync(file + '.claude-pet-tmp')); ok('saves while another program has the settings open');
+
   const t = Date.now(); for (let i = 0; i < 5; i++) await hook({ hook_event_name: 'PostToolUse' }).done;
   console.log('    hook time: ' + Math.round((Date.now() - t) / 5) + ' ms');
   fs.unlinkSync(path.join(home, 'connection.cfg'));
