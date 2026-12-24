@@ -1,28 +1,55 @@
-# Claude Pet
+![claude-code-pet](assets/banner.svg)
 
-Claude Code 상태를 보여주고, 허용/거절을 바로 누를 수 있는 작은 바탕화면 펫. 윈도우와 맥용.
+# claude-code-pet
 
-## 사용법
+Claude Code의 작업 상태를 보여주고, 권한 요청에 바로 답할 수 있는 작은 바탕화면 펫입니다.
 
-- **끌기**: 위치 이동
-- **클릭**: 쓰다듬기
-- **우클릭**: 크기, 이미지 폴더, Claude Code 연결/해제, 끄기
+`Windows` · `macOS` · `Electron`
 
-처음 한 번은 우클릭 메뉴에서 **Claude Code에 연결**을 누르세요. `~/.claude/settings.json`에 펫 훅만 추가하고, 바꾸기 전에 백업을 남깁니다. 윈도우에는 Git Bash가 필요합니다.
+## 상태
 
-버튼을 누르지 않거나 펫이 꺼져 있으면 Claude Code가 평소처럼 물어봅니다. 자동으로 허용하는 기능은 없습니다.
+| 상태 | 언제 | 이미지 이름 |
+|---|---|---|
+| 대기 | 진행 중인 작업이 없을 때 | `idle` |
+| 작업 중 | Claude가 일하고 있을 때 | `working` |
+| 확인 필요 | 허용이나 답변을 기다릴 때 | `waiting` |
+| 완료 | 작업이 막 끝났을 때 | `done` |
 
-## 내 이미지 쓰기
+권한 요청이 오면 말풍선에 실행할 내용 전체와 **허용 / 거절** 버튼이 나타납니다.
 
-우클릭 > **이미지 폴더 열기**(`~/.claude-pet/images`)에 PNG, GIF, WebP를 넣고 **이미지 새로고침**을 누르세요.
+## 시작하기
 
-`idle`(기본), `working`(작업 중), `waiting`(확인 필요), `done`(끝남), `drag`(끄는 중)이 파일 이름입니다. 한 장만 넣어도 됩니다. 캐릭터 이미지는 이 저장소에 포함하지 않습니다.
+1. [Actions](../../actions)의 최근 빌드에서 운영체제에 맞는 파일을 받아 압축을 풉니다.
+2. Claude Pet을 실행합니다.
+3. 펫을 우클릭하고 **Claude Code에 연결**을 누릅니다.
+
+연결하면 `~/.claude/settings.json`에 펫 훅만 추가하고, 기존 파일은 백업합니다. 같은 메뉴에서 해제할 수 있습니다.
+
+- Windows에는 Git Bash가 필요합니다.
+- macOS 앱은 서명되어 있지 않아 처음 실행할 때 **시스템 설정 > 개인정보 보호 및 보안**에서 허용해야 할 수 있습니다.
+
+## 캐릭터 바꾸기
+
+우클릭 > **이미지 폴더 열기**에서 PNG, GIF, WebP 파일을 넣고 **이미지 새로고침**을 누릅니다. 파일 이름은 위 표를 따르고, 끌 때 쓸 이미지는 `drag`로 저장합니다. 한 장만 넣어도 됩니다.
+
+## 동작 방식
+
+```text
+Claude Code  →  hook  →  127.0.0.1  →  pet
+             ←  허용 / 거절  ←
+```
+
+- 펫은 이 컴퓨터 안에서만 통신합니다.
+- 자동으로 허용하지 않습니다. 직접 버튼을 눌렀을 때만 답합니다.
+- 펫이 꺼져 있거나 응답이 없으면 Claude Code가 평소처럼 물어봅니다.
 
 ## 개발
 
-    npm install
-    npm start
-    npm test
-    npm run build -- --platform=win32 --arch=x64
+```sh
+npm install
+npm start
+npm test
+npm run build -- --platform=win32 --arch=x64
+```
 
-GitHub에 올리면 Actions가 윈도우용과 맥용(Apple Silicon, Intel)을 각각 만듭니다. 맥 앱은 서명되어 있지 않아 처음 실행할 때 시스템 설정 > 개인정보 보호 및 보안에서 열기를 허용해야 할 수 있습니다.
+Anthropic과 관련 없는 개인 프로젝트입니다.

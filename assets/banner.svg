@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="claude-code-pet">
+<rect width="960" height="240" rx="16" fill="#04342C"/>
+<g transform="translate(96 48) scale(3)"><path d="M24 15V8" stroke="#97C459" stroke-width="2.5"/><path d="M24 9q-9 1-10-6 9-1 10 6zM24 9q8 0 9-6-8 0-9 6z" fill="#97C459"/><path d="M5 39C3 25 13 14 24 14s21 11 19 25q-1 7-19 7T5 39z" fill="#9FE1CB"/><path d="M15 29v4M31 29v4M21 35q3 3 6 0" fill="none" stroke="#04342C" stroke-width="2.5" stroke-linecap="round"/></g>
+<g font-family="ui-monospace,Consolas,Menlo,monospace"><text x="304" y="118" font-size="44" font-weight="700" fill="#E1F5EE">claude-code-pet</text><text x="306" y="158" font-size="19" fill="#9FE1CB">A tiny desktop pet for Claude Code</text></g>
+</svg>
