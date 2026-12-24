@@ -17,6 +17,23 @@ pet.onUpdate(d => {
   data = d;
   draw();
   $('bubble').hidden = !d.ask;
+  $('notes').hidden = !!d.ask || !d.notes.length;
+  $('notes').replaceChildren(...d.notes.map((n, i) => {
+    const row = document.createElement('div'), go = document.createElement('button'), x = document.createElement('button'), name = document.createElement('b'), text = document.createElement('span');
+    row.className = 'note';
+    go.className = 'go';
+    go.title = n.canOpen ? '눌러서 대화 열기' : '눌러서 지우기';
+    x.className = 'x';
+    x.textContent = '×';
+    x.setAttribute('aria-label', '알림 지우기');
+    name.textContent = (n.kind === 'done' ? '완료 · ' : '확인 필요 · ') + n.name;
+    text.textContent = n.text + (d.moreNotes && i === d.notes.length - 1 ? ` (외 ${d.moreNotes}개)` : '');
+    go.append(name, text);
+    row.append(go, x);
+    go.addEventListener('click', () => pet.open(n.id));
+    x.addEventListener('click', () => pet.dismiss(n.id));
+    return row;
+  }));
   if (!d.ask) { shown = null; return; }
   $('title').textContent = `${d.ask.tool} 실행을 허용할까요?`;
   $('where').textContent = d.ask.folder + (d.more ? ` · 뒤에 ${d.more}개 더 있음` : '');
@@ -40,7 +57,7 @@ for (const v of ['allow', 'deny']) $(v).addEventListener('click', e => {
 // Clicks pass through to other windows except on the pet and its bubble.
 document.addEventListener('mousemove', e => {
   if (press && !dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 4) { dragging = true; pet.drag(true); draw(); }
-  const on = !!press || !!e.target.closest('#pet, #bubble');
+  const on = !!press || !!e.target.closest('#pet, #bubble, #notes');
   if (on !== hovering) { hovering = on; pet.hover(on); }
 });
 document.addEventListener('mouseleave', () => { if (!press && hovering) { hovering = false; pet.hover(false); } });

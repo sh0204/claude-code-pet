@@ -24,17 +24,27 @@ body.left { align-items: flex-start; }
 #where { color: #5a5f6a; font-size: 12px; overflow-wrap: anywhere; }
 #detail { margin: 8px 0; padding: 8px; max-height: 190px; overflow: auto; background: #f1f2f5; border-radius: 6px; font: 12px/1.45 Consolas, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 #buttons { display: flex; gap: 8px; }
-button { flex: 1; height: 34px; border: 1px solid #b4b8c2; border-radius: 8px; background: #fff; color: #1c1e23; font: inherit; font-weight: 600; cursor: pointer; }
-button:hover { background: #f1f2f5; }
-#allow { background: #1f6f4a; border-color: #1f6f4a; color: #fff; }
-#allow:hover { background: #185a3b; }
+#buttons button { flex: 1; height: 34px; border: 1px solid #b4b8c2; border-radius: 8px; background: #fff; color: #1c1e23; font: inherit; font-weight: 600; cursor: pointer; }
+#buttons button:hover { background: #f1f2f5; }
+#buttons #allow { background: #1f6f4a; border-color: #1f6f4a; color: #fff; }
+#buttons #allow:hover { background: #185a3b; }
+#notes { display: flex; flex-direction: column; gap: 6px; width: 264px; }
+#notes[hidden] { display: none; }
+.note { display: flex; border: 1px solid #c9ccd3; border-radius: 10px; background: #fff; color: #1c1e23; overflow: hidden; }
+.note button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.go { flex: 1; min-width: 0; padding: 8px 0 8px 12px; text-align: left; }
+.x { flex: none; width: 32px; font-size: 16px; }
+.note button:hover { background: #8882; }
+.note b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #5a5f6a; font-size: 12px; overflow-wrap: anywhere; }
 button:disabled { opacity: .5; cursor: default; }
 @media (prefers-color-scheme: dark) {
   #bubble { background: #25272d; color: #f0f1f4; border-color: #4a4e59; }
   #where { color: #b0b5c0; }
   #detail { background: #17191d; }
-  button { background: #25272d; color: #f0f1f4; border-color: #5b606d; }
-  button:hover { background: #353841; }
+  #buttons button, .note { background: #25272d; color: #f0f1f4; border-color: #5b606d; }
+  #buttons button:hover { background: #353841; }
+  .note span { color: #b0b5c0; }
 }
 </style>
 </head>
@@ -45,6 +55,7 @@ button:disabled { opacity: .5; cursor: default; }
   <div id="detail"></div>
   <div id="buttons"><button id="deny">거절</button><button id="allow">허용</button></div>
 </div>
+<div id="notes" hidden></div>
 <div id="pet" class="idle"><img id="img" alt=""></div>
 <script src="pet.js"></script>
 </body>

@@ -1,11 +1,17 @@
 // Runs the real pet and the real hook script against temporary folders. Never touches ~/.claude.
-const { app } = require('electron');
+const { app, shell } = require('electron');
 const { spawn } = require('child_process');
 const assert = require('assert'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 const root = path.join(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-pet-test-'));
 const home = (process.env.CLAUDE_PET_HOME = path.join(tmp, '.claude-pet'));
 const file = (process.env.CLAUDE_PET_SETTINGS = path.join(tmp, 'settings.json'));
 const shots = process.env.CLAUDE_PET_SHOTS;
+const store = (process.env.CLAUDE_PET_SESSIONS = path.join(tmp, 'sessions')), local = 'local_00000000-0000-4000-8000-000000000001';
+fs.mkdirSync(path.join(store, 'a', 'b'), { recursive: true });
+fs.writeFileSync(path.join(store, 'a', 'b', local + '.json'), JSON.stringify({ cliSessionId: 'x', title: '쇼핑몰 로그인' }));
+fs.writeFileSync(path.join(store, 'a', 'b', 'local_00000000-0000-4000-8000-000000000002.json'), '{broken x');
+const opened = [];
+shell.openExternal = async link => { opened.push(link); };
 fs.mkdirSync(path.join(home, 'images'), { recursive: true });
 const own = path.join(root, 'images');
 if (fs.existsSync(own)) fs.cpSync(own, path.join(home, 'images'), { recursive: true });
@@ -68,6 +74,24 @@ async function main() {
   await until(`document.getElementById('pet').className.startsWith('done')`, 'done'); await shot('done');
   await until(`document.getElementById('pet').className.startsWith('done')`, 'done');
   await wait(8300); assert.match(await cls(), /^idle/); ok('done, then idle');
+
+  await js(`document.querySelectorAll('.x').forEach(n => n.click())`); await until(`document.getElementById('notes').hidden`, 'notices cleared');
+  const rows = `[...document.querySelectorAll('.note')].map(n => n.textContent).join('|')`;
+  await hook({ hook_event_name: 'UserPromptSubmit', session_id: 'x', prompt: '로그인 버그 고쳐줘' }).done;
+  await Promise.all([
+    hook({ hook_event_name: 'Stop', session_id: 'x', last_assistant_message: '<b>고쳤어</b>' }).done,
+    hook({ hook_event_name: 'Notification', session_id: 'y', cwd: '/work/shop', message: 'Claude needs your permission' }).done]);
+  await until(`document.querySelectorAll('.note').length === 2`, 'two notices'); await shot('notes');
+  const seen = await js(rows);
+  assert(seen.includes('완료 · 쇼핑몰 로그인<b>고쳤어</b>') && seen.includes('확인 필요 · shop'), seen); ok('notices from several sessions, shown as plain text');
+  const over = ask('ls', 'z'); await until(open, 'ask over notices'); assert.equal(await js(`document.getElementById('notes').hidden`), true);
+  await click('deny'); await over.done; await until(`!document.getElementById('notes').hidden`, 'notices return'); ok('permission request goes first');
+  await hook({ hook_event_name: 'PostToolUse', session_id: 'y' }).done; await until(`document.querySelectorAll('.note').length === 1`, 'answered notice');
+  await js(`document.querySelector('.go').click()`); await until(`document.getElementById('notes').hidden`, 'opened');
+  assert.deepEqual(opened, ['claude://claude.ai/epitaxy/' + local]); ok('clicking a notice opens that conversation');
+  await hook({ hook_event_name: 'Stop', session_id: 'x' }).done; await until(`!!document.querySelector('.x')`, 'notice');
+  await js(`document.querySelector('.x').click()`); await until(`document.getElementById('notes').hidden`, 'dismissed');
+  assert.equal(opened.length, 1); ok('x only clears the notice');
 
   const settings = require('../app/settings.js');
   const before = { model: 'x', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo mine' }] }] } };

@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } = require('electron');
 const crypto = require('crypto'), fs = require('fs'), http = require('http'), os = require('os'), path = require('path');
 const { pathToFileURL } = require('url');
-const settings = require('./settings');
+const settings = require('./settings'), conversations = require('./sessions');
 
 const HOME = process.env.CLAUDE_PET_HOME || path.join(os.homedir(), '.claude-pet');
 const CLAUDE = process.env.CLAUDE_PET_SETTINGS || path.join(os.homedir(), '.claude', 'settings.json');
@@ -12,6 +12,8 @@ const token = crypto.randomBytes(24).toString('hex');
 let win, server, prefs = { size: 48 }, drag = null;
 const sessions = new Map();
 const queue = [];
+const names = new Map(); // session -> what to call it in a notice
+const notes = new Map(); // session -> notice shown until it is clicked or the session moves on
 
 app.setPath('userData', path.join(HOME, 'app-data'));
 fs.mkdirSync(IMAGES, { recursive: true });
@@ -48,8 +50,17 @@ function push() {
   const q = queue[0];
   win.webContents.send('update', {
     state: state(), images: images(), size: prefs.size, more: Math.max(0, queue.length - 1),
+    notes: [...notes].reverse().slice(0, 3).map(([id, n]) => ({ id, ...n })), moreNotes: Math.max(0, notes.size - 3),
     ask: q && { id: q.id, tool: visible(q.tool), folder: visible(path.basename(q.cwd || '')), detail: q.detail }
   });
+}
+
+const short = (s, n) => { const t = visible(String(s || '').replace(/\s+/g, ' ').trim()); return t.length > n ? t.slice(0, n) + '…' : t; };
+
+function note(e, kind, text) {
+  notes.delete(e.session);
+  const found = conversations.find(e.session);
+  notes.set(e.session, { kind, canOpen: !!found, name: short(found && found.title, 40) || names.get(e.session) || short(path.basename(e.cwd || ''), 40) || 'Claude', text: short(text, 90) });
 }
 
 function detail(tool, input) {
@@ -74,6 +85,8 @@ function answer(id, value) {
 
 function onEvent(raw, res) {
   const e = { event: raw.hook_event_name, session: raw.session_id, cwd: raw.cwd, tool: raw.tool_name, input: raw.tool_input };
+  if (raw.session_title) names.set(e.session, short(raw.session_title, 40));
+  else if (e.event === 'UserPromptSubmit' && !names.has(e.session) && raw.prompt) names.set(e.session, short(raw.prompt, 40));
   // The session has moved on, so anything it was still asking was settled in Claude's window.
   if (e.event !== 'PermissionRequest' && e.event !== 'Notification') {
     for (const q of queue.filter(q => q.session === e.session)) answer(q.id, null);
@@ -81,18 +94,24 @@ function onEvent(raw, res) {
   const set = s => sessions.set(e.session, { state: s, at: Date.now() });
   if (e.event === 'PermissionRequest') {
     // Questions and plans need a written answer, so they stay in Claude's window.
-    if (['AskUserQuestion', 'ExitPlanMode'].includes(e.tool)) { set('waiting'); res.end(); return push(); }
+    if (['AskUserQuestion', 'ExitPlanMode'].includes(e.tool)) { set('waiting'); note(e, 'waiting', 'Claude 창에서 답을 기다리고 있어요'); res.end(); return push(); }
     const q = { id: crypto.randomUUID(), session: e.session, cwd: e.cwd, tool: e.tool, detail: detail(e.tool, e.input), res };
     queue.push(q);
     res.on('close', () => answer(q.id, null));
     setTimeout(() => answer(q.id, null), 110000);
     return push();
   }
-  if (e.event === 'UserPromptSubmit') set('working');
-  else if (e.event === 'PostToolUse') { if ((sessions.get(e.session) || {}).state !== 'done') set('working'); }
-  else if (e.event === 'Notification') set('waiting');
-  else if (e.event === 'Stop') { set('done'); setTimeout(push, 8100); }
-  else if (e.event === 'SessionEnd') sessions.delete(e.session);
+  if (e.event === 'UserPromptSubmit') { set('working'); notes.delete(e.session); }
+  else if (e.event === 'PostToolUse') {
+    if ((sessions.get(e.session) || {}).state !== 'done') set('working');
+    if ((notes.get(e.session) || {}).kind === 'waiting') notes.delete(e.session);
+  }
+  else if (e.event === 'Notification') {
+    set('waiting');
+    if (!queue.some(q => q.session === e.session)) note(e, 'waiting', raw.message || '확인이 필요해요');
+  }
+  else if (e.event === 'Stop') { set('done'); note(e, 'done', raw.last_assistant_message || '작업이 끝났어요'); setTimeout(push, 8100); }
+  else if (e.event === 'SessionEnd') { sessions.delete(e.session); names.delete(e.session); notes.delete(e.session); }
   res.end();
   push();
 }
@@ -186,6 +205,14 @@ async function start() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   ipcMain.on('hover', (_, on) => win.setIgnoreMouseEvents(!on, { forward: true }));
   ipcMain.on('answer', (_, id, value) => { if (value === 'allow' || value === 'deny') answer(id, value); });
+  ipcMain.on('open', (_, id) => {
+    if (!notes.has(id)) return;
+    const found = conversations.find(id);
+    if (found) shell.openExternal(found.link).catch(() => {});
+    notes.delete(id);
+    push();
+  });
+  ipcMain.on('dismiss', (_, id) => { notes.delete(id); push(); });
   ipcMain.on('menu', menu);
   ipcMain.on('drag', (_, on) => {
     if (drag) { clearInterval(drag.timer); drag = null; savePrefs(); }
