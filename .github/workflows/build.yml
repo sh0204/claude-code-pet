@@ -1,0 +1,32 @@
+name: Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, platform: win32, arch: x64, name: windows }
+          - { os: macos-latest, platform: darwin, arch: arm64, name: mac-apple-silicon }
+          - { os: macos-latest, platform: darwin, arch: x64, name: mac-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build -- --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
+      - if: runner.os == 'macOS'
+        run: cd dist && ditto -c -k --keepParent Claude*/Claude\ Pet.app ../claude-pet.zip
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/* -DestinationPath claude-pet.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: "claude-pet-${{ matrix.name }}", path: claude-pet.zip }

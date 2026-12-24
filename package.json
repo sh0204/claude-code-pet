@@ -1,0 +1,16 @@
+{
+  "name": "claude-pet",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small desktop pet that shows Claude Code status and answers permission requests",
+  "main": "app/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "electron test/e2e.js",
+    "build": "electron-packager . \"Claude Pet\" --out=dist --overwrite --asar --app-bundle-id=local.claude-pet --ignore=\"^/images\" --ignore=\"^/test\" --ignore=\"^/dist\" --ignore=\"^/.github\""
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Personal character images stay on this computer
+images/

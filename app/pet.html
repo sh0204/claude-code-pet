@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: data:; style-src 'unsafe-inline'; script-src 'self'">
+<title>Claude Pet</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font: 13px/1.45 "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; user-select: none; }
+body { display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; gap: 6px; box-sizing: border-box; padding: 4px; }
+body.top { flex-direction: column-reverse; }
+body.left { align-items: flex-start; }
+#pet { width: var(--size, 48px); height: var(--size, 48px); flex: none; cursor: grab; }
+#pet img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; image-rendering: pixelated; -webkit-user-drag: none; display: block; }
+#pet.still.working img { animation: squish .5s infinite alternate; transform-origin: bottom; }
+#pet.still.waiting img { animation: shake .4s infinite alternate; transform-origin: bottom; }
+#pet.still.done img, #pet.love img { animation: hop .4s 4 alternate; }
+@keyframes squish { to { transform: scale(1.06, .9); } }
+@keyframes shake { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes hop { to { transform: translateY(-4px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { #pet img { animation: none !important; } }
+#bubble { width: 316px; box-sizing: border-box; padding: 12px; border: 1px solid #c9ccd3; border-radius: 12px; background: #fff; color: #1c1e23; }
+#bubble[hidden] { display: none; }
+#title { font-weight: 600; overflow-wrap: anywhere; }
+#where { color: #5a5f6a; font-size: 12px; overflow-wrap: anywhere; }
+#detail { margin: 8px 0; padding: 8px; max-height: 190px; overflow: auto; background: #f1f2f5; border-radius: 6px; font: 12px/1.45 Consolas, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+#buttons { display: flex; gap: 8px; }
+button { flex: 1; height: 34px; border: 1px solid #b4b8c2; border-radius: 8px; background: #fff; color: #1c1e23; font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { background: #f1f2f5; }
+#allow { background: #1f6f4a; border-color: #1f6f4a; color: #fff; }
+#allow:hover { background: #185a3b; }
+button:disabled { opacity: .5; cursor: default; }
+@media (prefers-color-scheme: dark) {
+  #bubble { background: #25272d; color: #f0f1f4; border-color: #4a4e59; }
+  #where { color: #b0b5c0; }
+  #detail { background: #17191d; }
+  button { background: #25272d; color: #f0f1f4; border-color: #5b606d; }
+  button:hover { background: #353841; }
+}
+</style>
+</head>
+<body>
+<div id="bubble" hidden>
+  <div id="title"></div>
+  <div id="where"></div>
+  <div id="detail"></div>
+  <div id="buttons"><button id="deny">거절</button><button id="allow">허용</button></div>
+</div>
+<div id="pet" class="idle"><img id="img" alt=""></div>
+<script src="pet.js"></script>
+</body>
+</html>
